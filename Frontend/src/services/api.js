@@ -1,23 +1,30 @@
 import axios from 'axios';
 
-//const BASE_URL = 'https://carbonfootprinttracker-backend.onrender.com/api';
-//const BASE_URL = process.env.BASE_URL || 'http://localhost:5000/api';
-const BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
-console.log('API URL:', BASE_URL); // remove after testing
+// ── SELECT CORRECT BACKEND BASE URL ──
+// Use VITE_BRANCH to determine dev or main
+const BRANCH = import.meta.env.VITE_BRANCH || 'dev';
 
+const BASE_URL =
+  BRANCH === 'main'
+    ? import.meta.env.VITE_API_URL_MAIN
+    : import.meta.env.VITE_API_URL_DEV;
+
+console.log('Using API URL:', BASE_URL); // Remove after testing
+
+// ── CREATE AXIOS INSTANCE ──
 const API = axios.create({
-  baseURL:import.meta.env.VITE_API_URL,
+  baseURL: BASE_URL, // BASE_URL already includes /api
   headers: { 'Content-Type': 'application/json' },
 });
 
-// Attach JWT token to every request
+// ── ATTACH JWT TOKEN TO REQUESTS ──
 API.interceptors.request.use((req) => {
   const token = localStorage.getItem('ahb_token');
   if (token) req.headers.Authorization = `Bearer ${token}`;
   return req;
 });
 
-// Auto-redirect on 401 — but ONLY for authenticated routes (not login/register)
+// ── HANDLE 401 UNAUTHORIZED ──
 API.interceptors.response.use(
   (res) => res,
   (err) => {
@@ -42,21 +49,20 @@ export const changePassword = (data) => API.put('/auth/change-password', data).t
 export const deleteAccount  = (data) => API.delete('/auth/account', { data }).then(r => r.data);
 
 /* ─── ACTIVITIES ─────────────────────────────────────────── */
-export const logActivity    = (data)                    => API.post('/activities', data).then(r => r.data);
+export const logActivity    = (data) => API.post('/activities', data).then(r => r.data);
 export const getActivities  = (type = 'All', range = 'all', search = '') =>
   API.get('/activities', { params: { type, range, ...(search ? { search } : {}) } }).then(r => r.data);
-export const updateActivity = (id, data)                => API.put(`/activities/${id}`, data).then(r => r.data);
-export const deleteActivity = (id)                      => API.delete(`/activities/${id}`).then(r => r.data);
+export const updateActivity = (id, data) => API.put(`/activities/${id}`, data).then(r => r.data);
+export const deleteActivity = (id) => API.delete(`/activities/${id}`).then(r => r.data);
 
 /* ─── ANALYTICS ──────────────────────────────────────────── */
 export const getAnalytics    = (period = 'monthly') => API.get(`/analytics/${period}`).then(r => r.data);
-export const getMonthlyTrend = ()                   => API.get('/analytics/trend/monthly').then(r => r.data);
+export const getMonthlyTrend = () => API.get('/analytics/trend/monthly').then(r => r.data);
 export const getTrend = (period = 'monthly') => {
-  // Send browser's timezone offset to backend (in minutes, e.g. -330 for IST UTC+5:30)
   const tz = new Date().getTimezoneOffset();
   return API.get(`/analytics/trend/${period}`, { params: { tz } }).then(r => r.data);
 };
-export const getSummary      = ()                   => API.get('/analytics/summary').then(r => r.data);
+export const getSummary = () => API.get('/analytics/summary').then(r => r.data);
 
 /* ─── GOALS ──────────────────────────────────────────────── */
 export const createGoal      = (data) => API.post('/goals', data).then(r => r.data);
@@ -76,6 +82,6 @@ export const dismissNotification      = (id) => API.delete(`/notifications/${id}
 /* ─── ARTICLES ───────────────────────────────────────────── */
 export const getArticles = (category) =>
   API.get('/articles', { params: category && category !== 'All' ? { category } : {} }).then(r => r.data);
-export const getArticle  = (id) => API.get(`/articles/${id}`).then(r => r.data);
+export const getArticle = (id) => API.get(`/articles/${id}`).then(r => r.data);
 
 export default API;
