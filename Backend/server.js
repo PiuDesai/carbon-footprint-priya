@@ -16,7 +16,9 @@ const app = express();
 const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:4173',
-  process.env.FRONTEND_URL,
+  process.env.FRONTEND_DEV_URL,
+  process.env.FRONTEND_MAIN_URL,
+  
 ].filter(Boolean);
 
 app.use(cors({
@@ -26,6 +28,12 @@ app.use(cors({
     callback(new Error(`CORS blocked: ${origin}`));
   },
   credentials: true,
+}));
+
+// Handle preflight requests
+app.options('*', cors({
+  origin: allowedOrigins,
+  credentials: true
 }));
 
 app.use(express.json());
